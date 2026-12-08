@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>位置ログ | 位置履歴ダッシュボード</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">◎</span> 位置ログ</div><span class="privacy">端末内で処理</span></header>
+<main>
+<section class="intro"><div><h1>位置履歴ダッシュボード</h1><p>記録した場所と時間から、日々の移動を振り返る。</p></div><div class="actions"><button id="sample" class="secondary">サンプルを見る</button><label class="upload">JSONを開く<input id="file" type="file" accept=".json,application/json"></label></div></section>
+<p id="status" role="status">JSONファイルを選択すると、ここに集計結果が表示されます。</p>
+<form id="filters" class="panel filters">
+<label>開始日<input id="from" type="date"></label><label>終了日<input id="to" type="date"></label><label>都道府県<select id="pref"><option value="">すべて</option></select></label><label>場所を検索<input id="query" type="search" placeholder="市区町村・住所・駅"></label><button type="reset" class="secondary">クリア</button>
+</form>
+<div class="metrics">
+<section class="panel"><h2>記録数</h2><strong id="count">—</strong></section>
+<section class="panel"><h2>記録のある日</h2><strong id="days">—</strong></section>
+<section class="panel"><h2>都道府県</h2><strong id="areas">—</strong></section>
+<section class="panel"><h2>駅名の種類</h2><strong id="stations">—</strong></section>
+</div>
+<div class="grid">
+<section class="panel"><h2>位置の分布</h2><p class="hint">緯度・経度の散布図 · 背景地図なし</p><canvas id="map" role="img" aria-label="記録地点の緯度経度分布"></canvas></section>
+<section class="panel"><h2>記録が多い駅</h2><p class="hint">駅名がある記録を集計 · 上位8件</p><ol id="ranking"></ol></section>
+</div>
+<section class="panel timeline"><h2>時間帯別の記録数</h2><p class="hint">日本時間 · 1時間ごと</p><div id="hours" class="hours"></div></section>
+<section class="panel"><div class="tablehead"><h2>記録一覧</h2><div class="actions"><button id="prev" class="secondary">前へ</button><span id="page">—</span><button id="next" class="secondary">次へ</button></div></div>
+<div class="scroll"><table><thead><tr><th>日時（日本時間）</th><th>都道府県</th><th>市区町村</th><th>住所</th><th>駅</th><th>緯度・経度</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+</main>
+</body>
+</html>
