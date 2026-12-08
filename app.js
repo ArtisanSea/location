@@ -63,8 +63,101 @@ function node(tag, text, className) {
   return element;
 }
 
+const leafletVersion = 'https://unpkg.com/leaflet@1.9.4/dist/';
+const mapHint = '背景地図を表示すると、表示範囲の地図画像をOpenStreetMapから取得します。';
+let streetMap;
+let streetPoints;
+
+function loadLeafletAsset(element, property, url) {
+  return new Promise((resolve, reject) => {
+    element.onload = resolve;
+    element.onerror = () => { element.remove(); reject(new Error('Leafletの読み込みに失敗しました。')); };
+    element[property] = leafletVersion + url;
+    document.head.append(element);
+  });
+}
+
+async function toggleStreetMap() {
+  const toggle = $('map-toggle');
+  if (streetMap) {
+    streetMap.remove();
+    streetMap = undefined;
+    streetPoints = undefined;
+    $('street-map').hidden = true;
+    $('map').hidden = false;
+    toggle.textContent = '背景地図を表示';
+    toggle.setAttribute('aria-pressed', 'false');
+    $('map-status').textContent = mapHint;
+    drawMap();
+    return;
+  }
+  if (location.protocol === 'file:') {
+    $('map-status').textContent = '背景地図はHTTPで開くと利用できます。起動方法はREADMEを参照してください。';
+    return;
+  }
+  toggle.disabled = true;
+  $('map-status').textContent = '背景地図を読み込み中…';
+  try {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+    css.crossOrigin = 'anonymous';
+    const script = document.createElement('script');
+    script.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+    script.crossOrigin = 'anonymous';
+    if (!window.L) await loadLeafletAsset(script, 'src', 'leaflet.js');
+    if (!$('leaflet-style')) {
+      await loadLeafletAsset(css, 'href', 'leaflet.css');
+      css.id = 'leaflet-style';
+    }
+    $('map').hidden = true;
+    $('street-map').hidden = false;
+    streetMap = L.map('street-map', { preferCanvas: true, scrollWheelZoom: false, maxZoom: 19 });
+    streetMap.setView([36, 138], 5);
+    streetMap.attributionControl.setPrefix(false);
+    streetPoints = L.featureGroup().addTo(streetMap);
+    updateStreetPoints();
+    let tileError = false;
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      referrerPolicy: 'origin',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).on('loading', () => { tileError = false; })
+      .on('tileerror', () => {
+        tileError = true;
+        $('map-status').textContent = '一部の地図画像を取得できませんでした。';
+      }).on('load', () => {
+        if (!tileError) $('map-status').textContent = '地図をドラッグして移動し、＋／−で拡大・縮小できます。';
+      }).addTo(streetMap);
+    toggle.textContent = '背景地図を非表示';
+    toggle.setAttribute('aria-pressed', 'true');
+  } catch {
+    streetMap?.remove();
+    streetMap = undefined;
+    streetPoints = undefined;
+    $('street-map').hidden = true;
+    $('map').hidden = false;
+    $('map-status').textContent = '背景地図を読み込めませんでした。散布図を表示しています。';
+    drawMap();
+  } finally {
+    toggle.disabled = false;
+  }
+}
+
+function updateStreetPoints() {
+  streetPoints.clearLayers();
+  for (const { lat, lon, stamp, fields } of visible) {
+    const dot = L.circleMarker([lat, lon], {
+      radius: 5, color: '#fff', weight: 1, fillColor: '#14654b', fillOpacity: 0.8,
+    });
+    dot.bindPopup(() => node('div', [stamp, ...fields.filter(Boolean)].join(' · ')));
+    dot.addTo(streetPoints);
+  }
+}
+
 function drawMap() {
   const canvas = $('map');
+  if (canvas.hidden) return;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const ratio = window.devicePixelRatio || 1;
@@ -160,7 +253,8 @@ function render() {
     column.append(bar, node('span', String(hour)));
     return column;
   }));
-  drawMap();
+  if (streetMap) updateStreetPoints();
+  else drawMap();
   renderTable();
 }
 
@@ -199,5 +293,9 @@ $('filters').addEventListener('reset', () => requestAnimationFrame(filter));
 $('filters').addEventListener('submit', (event) => event.preventDefault());
 $('prev').addEventListener('click', () => { page--; renderTable(); });
 $('next').addEventListener('click', () => { page++; renderTable(); });
-new ResizeObserver(drawMap).observe($('map'));
+$('map-toggle').addEventListener('click', toggleStreetMap);
+new ResizeObserver(() => {
+  if (streetMap) streetMap.invalidateSize({ pan: false });
+  else drawMap();
+}).observe($('map').parentElement);
 render();

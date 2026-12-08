@@ -8,7 +8,7 @@
 <script defer src="app.js"></script>
 </head>
 <body>
-<header><div class="brand"><span class="mark" aria-hidden="true">◎</span> 位置ログ</div><span class="privacy">端末内で処理</span></header>
+<header><div class="brand"><span class="mark" aria-hidden="true">◎</span> 位置ログ</div><span class="privacy">履歴は端末内で処理</span></header>
 <main>
 <section class="intro"><div><h1>位置履歴ダッシュボード</h1><p>記録した場所と時間から、日々の移動を振り返る。</p></div><div class="actions"><button id="sample" class="secondary">サンプルを見る</button><label class="upload">JSONを開く<input id="file" type="file" accept=".json,application/json"></label></div></section>
 <p id="status" role="status">JSONファイルを選択すると、ここに集計結果が表示されます。</p>
@@ -22,7 +22,14 @@
 <section class="panel"><h2>駅名の種類</h2><strong id="stations">—</strong></section>
 </div>
 <div class="grid">
-<section class="panel"><h2>位置の分布</h2><p class="hint">緯度・経度の散布図 · 背景地図なし</p><canvas id="map" role="img" aria-label="記録地点の緯度経度分布"></canvas></section>
+<section class="panel map-card">
+<div class="map-heading"><h2>位置の分布</h2><button id="map-toggle" class="secondary" aria-pressed="false">背景地図を表示</button></div>
+<p class="hint" id="map-status" role="status">背景地図を表示すると、表示範囲の地図画像をOpenStreetMapから取得します。</p>
+<div class="map-frame">
+<canvas id="map" role="img" aria-label="記録地点の緯度経度分布"></canvas>
+<div id="street-map" role="region" aria-label="OpenStreetMap上の記録地点" hidden></div>
+</div>
+</section>
 <section class="panel"><h2>記録が多い駅</h2><p class="hint">駅名がある記録を集計 · 上位8件</p><ol id="ranking"></ol></section>
 </div>
 <section class="panel timeline"><h2>時間帯別の記録数</h2><p class="hint">日本時間 · 1時間ごと</p><div id="hours" class="hours"></div></section>
